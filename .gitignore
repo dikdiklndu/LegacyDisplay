@@ -1,0 +1,12 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.log
+.env
+access_token.txt
+display_profiles.json
+.pytest_cache/
+.vscode/
+*.zip
+Snapshot.PNG
