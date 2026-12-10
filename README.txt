@@ -1,6 +1,14 @@
-LEGACY DISPLAY V4.1 - IPHONE PORTRAIT
+LEGACY DISPLAY V1.0 - DESKTOP EDITION / ENGINE GUIDE
 ====================================
 Based on the working v3.3.1 CCD build. Windows + MikeTheTech VDD, private LAN.
+
+UPDATING FROM DEVELOPMENT BUILDS
+Stop the old server. You can copy the files from this folder over your old
+V4.1 folder (back it up first), keeping .venv, access_token.txt and the existing
+portrait display_profiles.json. The saved rotated CCD source is now accepted
+when paired with a 90/270-degree rotation. If using a fresh folder, copy the
+V4.1 portrait profile and token (not the older V4 landscape profile).
+If a different resolution mismatch is reported, use CHECK_DISPLAYS.bat.
 
 BEFORE FIRST START
 1. Stop V4 (or v3.3.1) with Ctrl+C. Back up its folder. Disable its autostart if used.
@@ -12,7 +20,7 @@ BEFORE FIRST START
    In Windows Settings > System > Display, select the iPhone VDD, extend it,
    set Display orientation to Portrait, and verify 856x1852. Keep changes.
    Enable the iPad VDD at 1024x768 landscape as well.
-   Do NOT copy the old display_profiles.json; V4.1 records fresh modes.
+   Do NOT copy the V4 landscape display_profiles.json; record fresh modes if migrating from landscape.
 4. Copy the old access_token.txt into this new folder before starting. Do not
    share the token. If omitted, a new token is generated on first run.
 5. Double-click START.bat, choose Y for shared Windows mouse touch control.
@@ -62,6 +70,6 @@ BACKUP / MANUAL MODE
 START_MANUAL.bat selects a single active display, using the legacy viewer;
 no auto-monitor changes. To revert to stable v3.3.1 auto mode, stop V4, reduce
 VDD monitor count to one, enable 1024x768 VDD in Windows, and start v3.3.1.
-V4 is beta: simulated CCD and local HTTP tests passed; actual Windows/Safari
-hardware behavior and 60 FPS have not been verified. Autostart is not included
-in this beta to avoid starting an untested configuration at Windows login.
+This first numbered release retains the development V4.2 desktop features.
+Simulated CCD and local HTTP tests passed; the desktop UI, tray, autostart
+and target FPS need native Windows testing. See README.md for desktop usage.

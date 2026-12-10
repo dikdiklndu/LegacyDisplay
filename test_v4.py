@@ -15,12 +15,14 @@ class FakeCCD:
         self.physical=d(target(256,False,1,1),'internal',0,0,1920,1080,True)
         self.ipad=d(target(256,True,13),'virtual',540,1080,1024,768)
         self.iphone=d(target(257,True,14),'virtual',-316,1080,856,1852)
-        self.all=[self.physical,self.ipad,self.iphone]; self.ds=list(self.all); self.calls=[]
+        self.all=[self.physical,self.ipad,self.iphone]; self.ds=list(self.all); self.calls=[]; self.rotated=False
     def paths(self,flag=2):
         paths=[]; modes=[]
         for dd in self.ds:
             t=dd['targets'][0]; p=a.PathInfo(); p.source.adapter.low=t['key'][0]; p.target.adapter.low=t['key'][0];p.source.id=int(t['source'][7:]);p.target.id=t['key'][2];p.target.available=1;p.target.tech=5;p.target.refresh=a.Rational(60,1);p.flags=1
-            m=a.ModeInfo();m.type=1;m.id=p.source.id;m.adapter=p.source.adapter;struct.pack_into('<IIIii',m,16,dd['width'],dd['height'],4,dd['left'],dd['top']);p.source.mode=len(modes);modes.append(m);p.target.mode=a.INVALID;paths.append(p)
+            m=a.ModeInfo();m.type=1;m.id=p.source.id;m.adapter=p.source.adapter;w,h=dd['width'],dd['height']
+            if self.rotated and t['key']==(10,0,257): w,h=h,w; p.target.rotation=2
+            struct.pack_into('<IIIii',m,16,w,h,4,dd['left'],dd['top']);p.source.mode=len(modes);modes.append(m);p.target.mode=a.INVALID;paths.append(p)
         if flag==1:
             for dd in self.all[1:]:
                 t=dd['targets'][0]
@@ -32,6 +34,7 @@ class FakeCCD:
         for p in paths:
             original=next(d for d in self.all if d['targets'][0]['key']==a.target_key(p))
             w,h,_,x,y=struct.unpack_from('<IIIii',modes[p.source.mode],16)
+            if self.rotated and a.target_key(p)==(10,0,257) and p.target.rotation in (2,4): w,h=h,w
             new.append(dict(original,left=x,top=y,width=w,height=h))
         self.ds=new
     def get_targets(self,*args,**kw): return [d['targets'][0] for d in self.all]
@@ -44,6 +47,20 @@ class CCDTests(unittest.TestCase):
             before=c.geometry()['iphone']; c.off('ipad'); self.assertEqual(c.geometry(),{'iphone':before}); c.on('ipad'); c.off('iphone'); self.assertEqual(set(c.geometry()),{'ipad'}); c.off('ipad')
             c=Controller(Path(temp)/'profiles.json'); c.prepare(); c.on('ipad'); c.on('iphone'); self.assertEqual(set(c.geometry()),{'ipad','iphone'})
             self.assertTrue(all((1,0,256) in call for call in f.calls))
+    def test_rotated_source_reconnect(self):
+        f=FakeCCD(); f.rotated=True
+        with tempfile.TemporaryDirectory() as temp, patch.object(a,'api',return_value=None), patch.object(a,'active_displays',side_effect=lambda:f.ds), patch.object(a,'raw_ccd',side_effect=lambda u,flags=2:f.paths(flags)), patch.object(a,'ccd_targets',side_effect=f.get_targets),patch.object(a,'apply_ccd',side_effect=f.apply):
+            c=Controller(Path(temp)/'profiles.json'); c.prepare()
+            self.assertEqual(c.saved['iphone']['source_size'],[1852,856]); self.assertEqual(c.saved['iphone']['rotation'],2)
+            self.assertEqual(c.on('iphone')['height'],1852)
+            c.on('ipad'); c.off('iphone'); self.assertEqual(set(c.geometry()),{'ipad'})
+            c=Controller(Path(temp)/'profiles.json'); c.prepare(); c.on('iphone'); self.assertEqual(c.geometry()['iphone']['width'],856)
+            self.assertTrue(all((1,0,256) in call for call in f.calls))
+    def test_reject_unrelated_source_size(self):
+        from multi_display import check_source_size
+        with self.assertRaises(RuntimeError): check_source_size('iphone',3840,2160,2)
+        with self.assertRaises(RuntimeError): check_source_size('ipad',768,1024,2)
+        with self.assertRaises(RuntimeError): check_source_size('iphone',1852,856,1)
     def test_wrong_target(self):
         self.assertIsNone(role_of(target(256,False)))
         self.assertIsNone(role_of(target(258)))
