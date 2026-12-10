@@ -1,9 +1,16 @@
 """Legacy Display v3 - private LAN delta viewer for Windows / old Safari."""
 import argparse, ctypes, io, json, math, secrets, socket, sys, threading, time, contextlib
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer as BaseThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 from PIL import Image, ImageDraw, ImageChops
+
+class ThreadingHTTPServer(BaseThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        # Safari may close an idle keep-alive socket while the server reads.
+        if isinstance(sys.exc_info()[1], (ConnectionResetError, BrokenPipeError, ConnectionAbortedError, TimeoutError)):
+            return
+        super().handle_error(request, client_address)
 
 ROOT = Path(__file__).resolve().parent
 TOKEN_FILE = ROOT / 'access_token.txt'
@@ -392,7 +399,7 @@ def make_handler(managers, token):
 def main():
     from multi_session import MultiManager
     p=argparse.ArgumentParser(); p.add_argument('--auto',action='store_true'); p.add_argument('--idle-seconds',type=int,default=15); p.add_argument('--demo',action='store_true'); p.add_argument('--monitor',type=int); p.add_argument('--port',type=int,default=8080); p.add_argument('--touch',action='store_true'); p.add_argument('--bind',default='0.0.0.0'); args=p.parse_args()
-    dpi_setup(); print('\nLEGACY DISPLAY / V4.1 IPHONE PORTRAIT / STABLE URL\n')
+    dpi_setup(); print('\nLEGACY DISPLAY / V1.0 DESKTOP EDITION / STABLE URL\n')
     touch=args.touch and not args.demo and sys.platform=='win32'; token=persistent_token()
     if args.auto:
         if args.demo or sys.platform!='win32': raise SystemExit('Auto monitor requires Windows.')

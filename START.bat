@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title Legacy Display V4 AUTO MONITOR - Stable URL
+title Legacy Display V1.0 AUTO MONITOR - Stable URL
 if exist ".venv\Scripts\python.exe" goto deps
 where py >nul 2>nul
 if errorlevel 1 goto try_python

@@ -3,10 +3,15 @@ venv/
 __pycache__/
 *.pyc
 *.log
+*.log.*
 .env
 access_token.txt
 display_profiles.json
+desktop_settings.json
+*.tmp
 .pytest_cache/
 .vscode/
 *.zip
 Snapshot.PNG
+build/
+dist/

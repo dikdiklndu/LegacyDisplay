@@ -5,6 +5,15 @@ import auto_display as a
 ROLES={'ipad':(256,1024,768),'iphone':(257,856,1852)}
 GEOM=('left','top','width','height')
 
+def check_source_size(role, width, height, rotation):
+    # GDI desktop bounds and CCD source payload can differ for rotated VDDs.
+    # Preserve the actual working source payload and target rotation as a pair.
+    _,w,h=ROLES[role]
+    if (width,height)==(w,h): return
+    if role=='iphone' and (width,height)==(h,w) and rotation in (2,4): return
+    raise RuntimeError(f'{role}: saved CCD source {width}x{height}, rotation={rotation}; expected desktop {w}x{h}. Re-enable correct display and run CHECK_DISPLAYS.bat.')
+
+
 def role_of(t):
     p=t['path'].upper(); adapter=t['adapter'].upper()
     if not (p.startswith('\\\\?\\DISPLAY#MTT1337#') and adapter.startswith('\\\\?\\ROOT#DISPLAY#') and t['friendly'].upper()=='VDD BY MTT'): return None
@@ -57,8 +66,9 @@ class Controller:
         _,w,h=ROLES[r]
         if (d['width'],d['height'])!=(w,h): raise RuntimeError(f'{r}: set Windows resolution to {w}x{h} first (currently {d["width"]}x{d["height"]}).')
         # Store mode payload only. Never reuse stale adapter LUIDs after reboot.
-        sm=modes[p.source.mode]; tm=modes[p.target.mode] if p.target.mode!=a.INVALID and p.target.mode<len(modes) else None
-        self.saved[r]={'path':bytes(p).hex(),'source_id':p.source.id,'source':bytes(sm.data).hex(),'target':bytes(tm.data).hex() if tm is not None and tm.type==2 else None,'position':[d['left'],d['top'],w,h],'rotation':p.target.rotation,'scaling':p.target.scaling,'refresh':[p.target.refresh.num,p.target.refresh.den],'scan':p.target.scan,'tech':p.target.tech}
+        sm=modes[p.source.mode]; sw,sh=struct.unpack_from('<II',sm,16); check_source_size(r,sw,sh,p.target.rotation)
+        tm=modes[p.target.mode] if p.target.mode!=a.INVALID and p.target.mode<len(modes) else None
+        self.saved[r]={'path':bytes(p).hex(),'source_id':p.source.id,'source':bytes(sm.data).hex(),'target':bytes(tm.data).hex() if tm is not None and tm.type==2 else None,'position':[d['left'],d['top'],w,h],'source_size':[sw,sh],'rotation':p.target.rotation,'scaling':p.target.scaling,'refresh':[p.target.refresh.num,p.target.refresh.den],'scan':p.target.scan,'tech':p.target.tech}
         tmp=self.cache.with_suffix('.tmp'); tmp.write_text(json.dumps(self.saved,indent=2)); tmp.replace(self.cache)
     def prepare(self):
         ds,vs,paths,modes=self.state()
@@ -121,7 +131,10 @@ class Controller:
             ctypes.memmove(ctypes.addressof(m)+16,raw,48)
             return m
         sm=mode(s['source'],1,vp.source)
-        if struct.unpack_from('<II',sm,16)!=(w,h): raise RuntimeError('Saved source mode resolution mismatch.')
+        sw,sh=struct.unpack_from('<II',sm,16)
+        check_source_size(r,sw,sh,vp.target.rotation)
+        if (sw,sh)!=(w,h):
+            print(f'{r}: restoring rotated CCD source {sw}x{sh}, rotation={vp.target.rotation}, desktop {w}x{h}',flush=True)
         struct.pack_into('<ii',sm,28,x,y); vp.source.mode=len(modes); modes.append(sm)
         vp.target.mode=a.INVALID
         if s['target'] and vp.target.tech==s['tech']:
