@@ -2,7 +2,7 @@
 import sys, os, queue, threading, subprocess, logging, ctypes
 from pathlib import Path
 from logging.handlers import RotatingFileHandler
-ROOT=Path(__file__).resolve().parent
+from app_paths import DATA_DIR as ROOT
 os.chdir(ROOT)
 log=logging.getLogger('legacy'); log.setLevel(logging.INFO)
 handler=RotatingFileHandler(ROOT/'desktop.log',maxBytes=512_000,backupCount=2,encoding='utf-8'); handler.setFormatter(logging.Formatter('%(asctime)s %(levelname)s %(message)s')); log.addHandler(handler)
@@ -20,7 +20,7 @@ def autostart(enabled=None):
     import winreg
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER,r'Software\Microsoft\Windows\CurrentVersion\Run') as key:
         name='LegacyDisplayV42'
-        command=subprocess.list2cmdline([str(Path(sys.executable).with_name('pythonw.exe')),str(ROOT/'desktop.pyw'),'--silent'])
+        command=subprocess.list2cmdline([sys.executable,'--silent'] if getattr(sys,'frozen',False) else [str(Path(sys.executable).with_name('pythonw.exe')),str(ROOT/'desktop.pyw'),'--silent'])
         if enabled is True: winreg.SetValueEx(key,name,0,winreg.REG_SZ,command)
         elif enabled is False:
             try:winreg.DeleteValue(key,name)

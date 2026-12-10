@@ -37,3 +37,11 @@ This server sends display contents and optional mouse input over plain HTTP on y
 `python -m unittest -v test_v4 test_desktop` runs the simulated CCD, HTTP and desktop service tests. Native Windows GUI, tray, registry autostart and hardware streaming require testing on a real Windows PC. WebRTC, H.264/NVENC, universal monitor mapping and standalone EXE are not part of this release.
 
 See `README.txt` for the original engine documentation.
+
+## Standalone Windows executable
+
+To build from source on Windows x64, install Python 3.13 with Tkinter and the Python launcher, then run `BUILD_EXE.bat`. It creates `dist/LegacyDisplay.exe` and copies the executable to the project root. Close any running Legacy Display instance before rebuilding. The executable includes Python, dependencies and both HTML viewers; the MikeTheTech Virtual Display Driver is still a separate prerequisite.
+
+Run the executable in a writable folder. It keeps `access_token.txt`, `display_profiles.json`, `desktop_settings.json` and logs beside the EXE, not in its temporary extraction directory. Keep those private. To preserve existing bookmarks and profiles, put the EXE next to your existing local files. If switching to a different executable location, re-enable silent autostart in its control panel. Do not run the Python and EXE versions simultaneously.
+
+The build is unsigned. Verify it on your own Windows machine before publishing. The EXE is a release asset, not a source file.

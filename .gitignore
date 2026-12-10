@@ -15,3 +15,7 @@ desktop_settings.json
 Snapshot.PNG
 build/
 dist/
+
+.build-venv/
+*.exe
+*.spec

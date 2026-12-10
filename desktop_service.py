@@ -5,7 +5,7 @@ from server import (Capture, DisplaySession, ThreadingHTTPServer, make_handler,
                     persistent_token, get_addresses)
 from multi_session import MultiManager
 
-ROOT = Path(__file__).resolve().parent
+from app_paths import DATA_DIR as ROOT
 SETTINGS = ROOT / 'desktop_settings.json'
 DEFAULTS = {'port':8080, 'idle_seconds':15, 'touch':False}
 

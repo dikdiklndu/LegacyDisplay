@@ -12,8 +12,8 @@ class ThreadingHTTPServer(BaseThreadingHTTPServer):
             return
         super().handle_error(request, client_address)
 
-ROOT = Path(__file__).resolve().parent
-TOKEN_FILE = ROOT / 'access_token.txt'
+from app_paths import RESOURCE_DIR as ROOT, DATA_DIR
+TOKEN_FILE = DATA_DIR / 'access_token.txt'
 
 def persistent_token():
     # Keep the private URL stable across restarts; do not ship a shared token.

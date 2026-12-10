@@ -2,6 +2,7 @@
 import ctypes, json, re, struct, time
 from pathlib import Path
 import auto_display as a
+from app_paths import DATA_DIR
 ROLES={'ipad':(256,1024,768),'iphone':(257,856,1852)}
 GEOM=('left','top','width','height')
 
@@ -39,7 +40,7 @@ def placement(saved, displays):
 
 class Controller:
     def __init__(self,cache=None):
-        self.u=a.api(); self.cache=Path(cache or Path(__file__).with_name('display_profiles.json')); self.saved={}
+        self.u=a.api(); self.cache=Path(cache or DATA_DIR / 'display_profiles.json'); self.saved={}
         if self.cache.exists():
             try:
                 self.saved=json.loads(self.cache.read_text());
